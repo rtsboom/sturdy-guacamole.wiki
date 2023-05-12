@@ -10,7 +10,10 @@ Mesh 와 Skin 은 같은 Accessor 를 여러번 참조하는 경우가 거의 �
 왜나하면 animation_sampler_input 은 time stamp 이기 때문이다. 예를 들어 (0.0, 0.25, 0.5, 0.75, 1.0)  
 
 따라서 animation_sampler_input 은 값을 그대로 복사하여 저장하지 않고,  
-std::unordered_map<unsigned int, std::vector<float>> animation_sampler_input_map 을 만든다.  
+```c++
+std::unordered_map<unsigned int, std::vector<float>> animation_sampler_input_map
+```
+위와 같은 맵을 만든다. 혹은 sparse set 같은 자료구조도 고려해볼 수 있다.  
 그리고 animation_sampler_input 은 map 의 key 값인 accessor_id 를 저장하도록 한다.  
 
 
