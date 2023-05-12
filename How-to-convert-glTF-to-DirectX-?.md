@@ -41,7 +41,25 @@ struct AnimationSampler {
 1. d3d11 의 byte offset 은 glTF 의 byte offset 과 적용되는 방식이 다르다.
 
 이로 인해 glTF_Buffer 와 ID3D11Buffer 를 1:1 대응할 수가 없다.  
-대신 glTF_BufferView 와 ID3D11Buffer 를 대응시킬 수 있다. glTF_BufferView 의 byteOffset 을 미리 적용시킨다고 생각하면 된다.  
-또한 accessor_type 과 accessor_componentType 조합을 스위치나 조건문을 통해 DXGI_FORMAT 으로 변환한다.  
+대신 glTF_BufferView 를 ID3D11Buffer 로 대응시킬 수 있다. glTF_BufferView 의 byteOffset 을 미리 적용시킨다고 생각하면 된다.  
+또한 accessor_type 과 accessor_componentType 조합을 스위치나 조건문을 통해 `DXGI_FORMAT` 으로 변환한다.  
 이는 `ID3D11DeviceContext::IASetIndexBuffer(...)` 함수와 `D3D11_INPUT_ELEMENT_DESC::Format` 에 대입한다.
 
+## How to handle BufferView?
+앞서 BufferView 를 ID3D11Buffer 로 대응시킬 수 있다고 하였다.  
+이를 구체적으로 설명하겠다.  
+glTF_BufferView 는 target 이라는 정보를 가지고 있다. 그리고 target 을 D3D11_BIND_FLAG 에 대응시킬 수 있다.
+```c++
+D3D11_BIND_FLAG bindFlag{};
+if (buffer_view_target == ARRAY_BUFFER)
+    bindFlag = D3D11_BIND_VERTEX_BUFFER;
+else if (buffer_view_target == ELEMENT_ARRAY_BUFFER)
+    bindFlag = D3D11_BIND_INDEX_BUFFER;
+```
+
+그런데 buffer_view_target 이 명시되지 않는 경우도 있다.
+1. Skin 의 inverseBindMatrices 데이터인 경우
+2. animation_sampler 의 input 과 output 데이터인 경우
+
+전자의 경우는 D3D11_BIND_CONSTANT_BUFFER 로 대응하여 constant buffer 를 생성한다.
+후자의 경우는 ID3D11Buffer 를 생성하는 것이 아니라 데이터를 float 타입으로 reinterpret 하여 사용한다.
