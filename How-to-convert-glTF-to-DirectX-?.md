@@ -62,7 +62,7 @@ accessor.type 과 accessor.componentType 조합을 스위치나 조건문을 통
 accessor 가 mesh.primitive.attributes 로부터 참조될 때, bufferView.byteStride 와 조합하여 사용한다.
 accessor.byteOffset 은 bufferView.byteStride 를 초과할 수 있다.  
 따라서 accessor.byteOffset 을 D3D11_INPUT_ELEMENT_DESC::AlignedByteOffset 에 바로 대입하면 오류가 발생한다.  
-왜냐하면 accessor.byteOffset = startByteOffset + alignedByteOffset 이기 때문이다.
+왜냐하면 accessor.byteOffset = baseByteOffset + alignedByteOffset 이기 때문이다.
 
 예를 들어, 어떤 mesh 가 primitive 2개를 가지고 있다고 가정하자. 각각 prim_A, prim_B 라고 부르겠다.  
 vertex 가 { POSITION, NORMAL } 의 형태이고, prim_A, prim_B 각각 vertex 를 10개씩 가지고 있다고 가정하자.
@@ -76,15 +76,13 @@ bufferView.byteStride = 24, bufferView.byteLength = 480 이다.
 이러한 형태가 된다.
 
 d3d11 에서는 이를 2가지 형태로 해석할 수 있다.
-1. ID3D11DeviceContext::IASetVertexBuffers() 함수 호출 시 매개변수 pOffsets 의 인자로 { 0, 240 } 을 전달한다.
-2. ID3D11DeviceContext::DrawIndexed() 함수 호출 시 매개변수 StartIndexLocation 의 인자로 (240 / 24) 를 전달한다.
+1. `ID3D11DeviceContext::IASetVertexBuffers()` 함수 호출 시 매개변수 pOffsets 의 인자로 { 0, 240 } 을 전달한다.
+2. `ID3D11DeviceContext::Draw()` 함수 호출 시 매개변수 BaseVertexLocation의 인자로 (240 / 24) 를 전달한다.
 
-즉 startByteOffset 을 어떻게 해석할 것이냐의 문제이다.
-첫 번째 방식은 IASetVertexBuffers() 함수를 각 mesh.primitive 를 랜더링할 때마다 호출해야 한다는 문제점이 있다.
-두 번째 방식은 startByteOffset 을 StartIndexLocation 으로 해석하여 아래와 같은 계산을 한 것이다.  
-StartIndexLocation = accessor.byteOffset / bufferView.stride  
+즉 startByteOffset 을 어떻게 해석할 것이냐의 문제이다.  
+첫 번째 방식은 baseByteOffset 을 그대로 byteOffset 으로 해석한다.  
+그러나 `ID3D11DeviceContext::IASetVertexBuffers()` 함수를 각 mesh.primitive 를 랜더링할 때마다 호출해야 한다는 문제점이 있다.  
+
+두 번째 방식은 baseByteOffset 을 BaseVertexLocation으로 해석하여 아래와 같은 계산을 한 것이다.  
+BaseVertexLocation = accessor.byteOffset / bufferView.stride  
 AlignedByteOffset = accessor.byteOffset % bufferView.stride  
-
-
-
-
