@@ -81,8 +81,11 @@ d3d11 에서는 이를 2가지 형태로 해석할 수 있다.
 
 즉 startByteOffset 을 어떻게 해석할 것이냐의 문제이다.  
 첫 번째 방식은 baseByteOffset 을 그대로 byteOffset 으로 해석한다.  
-그러나 `ID3D11DeviceContext::IASetVertexBuffers()` 함수를 각 mesh.primitive 를 랜더링할 때마다 호출해야 한다는 문제점이 있다.  
+`ID3D11DeviceContext::IASetVertexBuffers()` 함수를 각 mesh.primitive 를 랜더링할 때마다 호출해야 한다는 문제점이 있다.  
+그래도 거의 모든 에셋을 이 방식으로 문제없이 처리할 수 있다.
 
 두 번째 방식은 baseByteOffset 을 BaseVertexLocation으로 해석하여 아래와 같은 계산을 한 것이다.  
 BaseVertexLocation = accessor.byteOffset / bufferView.stride  
 AlignedByteOffset = accessor.byteOffset % bufferView.stride  
+그러나 이 방식은 버퍼 구조가 특이한 모델을 제대로 처리하지 못 한다.  
+예를 들어, [Buggy](https://github.com/KhronosGroup/glTF-Sample-Models/tree/master/2.0/Buggy)
